@@ -1,429 +1,273 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Acuens — Minimal software. Zero bloat. Verifiable builds.">
-<meta property="og:title" content="Acuens">
-<meta property="og:description" content="Minimal software. Zero bloat. Verifiable builds.">
-<title>Acuens</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agentty - Run Coding Agents From Any Browser on Windows</title>
+<meta name="description" content="Download agentty for Windows and run coding-agent tools on your own computer, then reach them from a web browser as a terminal. Self-hosted, simple, and built for remote work.">
+<meta name="keywords" content="ai, ai-agents, claude-code, codex, coding-agents, daemon, developer-tools, golang, opencode, pty, remote-development, self-hosted, terminal, web-terminal, websocket, xterm">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#6d5efc">
+<meta property="og:type" content="website">
+<meta property="og:title" content="agentty - Run Coding Agents From Any Browser">
+<meta property="og:description" content="Run coding-agent tools on your Windows machine and reach them from a browser as a terminal. Download agentty from GitHub Releases.">
+<meta property="og:url" content="https://github.com/djheberling-source/agentty/releases">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="agentty - Run Coding Agents From Any Browser">
+<meta name="twitter:description" content="Run coding-agent tools on your Windows machine and reach them from a browser as a terminal.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "agentty",
+  "description": "Run coding-agent CLIs on your machine and reach them from a browser as a terminal.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows",
+  "url": "https://github.com/djheberling-source/agentty/releases"
+}
+</script>
 <style>
-  @font-face {
-    font-family: 'WenKaiLocal';
-    src: local('LXGW WenKai GB Screen'), local('霞鹜文楷 GB 屏幕阅读版'), url('fonts/wenkai-screen.woff2') format('woff2');
-    font-weight: 100 900;
-    font-display: swap;
+  :root {
+    --ink: #172033;
+    --muted: #4b5568;
+    --line: #e5eaf2;
+    --card: #ffffff;
+    --bg: #f4f7fb;
+    --accent-a: #ff6b6b;
+    --accent-b: #6d5efc;
+    --accent-c: #e94e9c;
   }
-  @font-face {
-    font-family: 'WenKaiMonoLocal';
-    src: local('LXGW WenKai Mono GB Screen'), local('霞鹜文楷等宽 GB 屏幕阅读版'), url('fonts/wenkai-mono.woff2') format('woff2');
-    font-weight: 100 900;
-    font-display: swap;
-  }
-
-  :root, [data-theme="light"] {
-    --bg: #faf8f4;
-    --page-bg: #f1ede5;
-    --fg: #181715;
-    --fg-sub: #363430;
-    --fg-muted: #7e7970;
-    --line: #dcd6ca;
-    --line-soft: #e8e3d9;
-    --card-hover: #f5f1e9;
-    --tag-bg: #efebe2;
-    --tag-border: #dfd9cc;
-    --note-bg: #f3efe7;
-    --accent: #a84c12;
-    --ctrl-bg: #faf8f4;
-    --ctrl-hover: #efebe2;
-    --shadow: 0 10px 36px rgba(24, 23, 21, 0.07);
-  }
-  [data-theme="dark"] {
-    --bg: #111315;
-    --page-bg: #0b0d0e;
-    --fg: #f0eee8;
-    --fg-sub: #c5c3bb;
-    --fg-muted: #7b7a74;
-    --line: #282c32;
-    --line-soft: #1f2328;
-    --card-hover: #16191d;
-    --tag-bg: #1d2126;
-    --tag-border: #2c323a;
-    --note-bg: #171a1e;
-    --accent: #d68a50;
-    --ctrl-bg: #171a1e;
-    --ctrl-hover: #22262c;
-    --shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-synthesis: none; }
-  button, input, select, textarea { font-family: inherit; }
-
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    min-height: 100dvh;
-    background: var(--page-bg);
-    color: var(--fg);
-    font-family: 'WenKaiLocal', 'LXGW WenKai Screen', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 24px 14px 36px;
-    gap: 14px;
-    transition: background-color 0.16s ease, color 0.16s ease;
-  }
-  .tnum { font-variant-numeric: tabular-nums; }
-  .code {
-    font-family: 'WenKaiMonoLocal', 'WenKaiLocal', 'LXGW WenKai Screen', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-    font-size: 0.86em;
-    background: var(--tag-bg);
-    color: var(--fg);
-    border: 1px solid var(--tag-border);
-    padding: 1px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-
-  .topbar {
-    width: 100%; max-width: 680px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  }
-  .brand {
-    display: inline-flex; align-items: center; gap: 9px;
-    color: var(--fg); text-decoration: none; font-size: 15px;
-  }
-  .brand-mark {
-    width: 22px; height: 22px; display: block; border-radius: 5px;
-  }
-
-  .controls { display: flex; align-items: center; gap: 8px; }
-  .seg {
-    display: inline-flex; background: var(--ctrl-bg);
-    border: 1px solid var(--line); border-radius: 7px; padding: 2px;
-  }
-  .seg button, .icon-btn {
-    border: 0; background: transparent; color: var(--fg-muted);
-    font-size: 12.5px; padding: 5px 10px; border-radius: 5px;
-    cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease;
-  }
-  .seg button.active { background: var(--ctrl-hover); color: var(--fg); }
-  .icon-btn {
-    background: var(--ctrl-bg); border: 1px solid var(--line); border-radius: 7px;
-    padding: 6px 11px;
-  }
-  .icon-btn:hover, .seg button:hover { color: var(--fg); }
-
-  .sheet {
-    width: 100%; max-width: 680px;
+    margin: 0;
     background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-    padding: 40px 46px 32px;
-    display: flex; flex-direction: column;
-    gap: 32px;
-    transition: background-color 0.16s ease, border-color 0.16s ease;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
   }
-
+  .page {
+    width: min(100% - 32px, 980px);
+    margin: 0 auto;
+    padding: 28px 0 56px;
+  }
   .hero {
-    display: flex; flex-direction: column; gap: 12px;
-    padding-bottom: 28px;
-    border-bottom: 1px solid var(--line);
-  }
-  .hero h1 {
-    font-size: 32px; font-weight: 400; line-height: 1.24;
-    color: var(--fg); letter-spacing: -0.2px;
-  }
-  .tagline {
-    font-size: 18px; line-height: 1.5; color: var(--fg);
-  }
-  .intro {
-    font-size: 16.5px; line-height: 1.68; color: var(--fg-sub);
-    margin-top: 2px;
-  }
-
-  .sec { display: flex; flex-direction: column; gap: 16px; }
-  .sec-h {
-    font-size: 18px; font-weight: 400; color: var(--fg);
-    padding-left: 11px; border-left: 3px solid var(--accent);
-    line-height: 1.32;
-  }
-
-  .proj-list { display: flex; flex-direction: column; gap: 16px; }
-  .proj-item {
+    background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 22px 24px;
-    display: flex; flex-direction: column; gap: 12px;
-    transition: background-color 0.14s ease, border-color 0.14s ease;
+    border-radius: 24px;
+    padding: clamp(24px, 5vw, 52px);
+    box-shadow: 0 18px 50px rgba(23, 32, 51, 0.08);
   }
-  .proj-item:hover { background: var(--card-hover); }
-
-  .proj-head {
-    display: flex; justify-content: space-between; align-items: baseline;
-    flex-wrap: wrap; gap: 8px;
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    font-weight: 800;
   }
-  .proj-name {
-    font-size: 21px; color: var(--fg); text-decoration: none;
+  h2 {
+    margin: 0 0 14px;
+    font-size: clamp(1.35rem, 3vw, 1.85rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 750;
   }
-  .proj-name:hover { color: var(--accent); }
-  .proj-meta {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    font-size: 13px; color: var(--fg-muted);
+  h3 {
+    margin: 22px 0 8px;
+    font-size: 1.08rem;
+    line-height: 1.3;
+    font-weight: 700;
   }
-  .pill {
-    background: var(--tag-bg); border: 1px solid var(--tag-border);
-    padding: 2px 8px; border-radius: 5px; color: var(--fg-sub);
+  p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 1.03rem;
   }
-  .proj-desc {
-    font-size: 16px; line-height: 1.64; color: var(--fg-sub);
+  .lead {
+    font-size: clamp(1.05rem, 2.3vw, 1.2rem);
+    color: #344056;
+    max-width: 70ch;
   }
-  .proj-actions {
-    display: flex; flex-wrap: wrap; gap: 10px 18px;
-    padding-top: 4px; font-size: 14.5px;
+  .primary-button {
+    display: inline-block;
+    margin: 8px 0 4px;
+    padding: 16px 26px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent-a), var(--accent-b) 55%, var(--accent-c));
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 1.02rem;
+    text-decoration: none;
+    box-shadow: 0 14px 30px rgba(109, 94, 252, 0.28);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+    word-break: break-word;
   }
-  .proj-actions a {
-    color: var(--fg); text-decoration: none;
-    border-bottom: 1px solid var(--line); padding-bottom: 2px;
-    transition: color 0.14s ease, border-color 0.14s ease;
+  .primary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 36px rgba(109, 94, 252, 0.36);
   }
-  .proj-actions a.primary {
-    color: var(--accent); border-color: var(--accent);
+  .button-wrap {
+    margin: 24px 0 10px;
   }
-  .proj-actions a:hover { color: var(--accent); border-color: var(--accent); }
-
-  .plain-list {
-    list-style: none; display: flex; flex-direction: column; gap: 12px;
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: clamp(22px, 4vw, 38px);
+    margin-top: 22px;
+    box-shadow: 0 12px 34px rgba(23, 32, 51, 0.05);
   }
-  .plain-list li {
-    font-size: 16px; line-height: 1.62; color: var(--fg-sub);
-    padding-left: 22px; position: relative;
+  ul, ol {
+    margin: 10px 0 0;
+    padding-left: 24px;
+    color: var(--muted);
   }
-  .plain-list li::before {
-    content: "—"; position: absolute; left: 0; top: 0; color: var(--fg-muted);
+  li { margin: 10px 0; }
+  strong { color: var(--ink); }
+  code {
+    background: #eef2f8;
+    border: 1px solid #dfe6f0;
+    border-radius: 7px;
+    padding: 2px 6px;
+    color: #293247;
+    font-size: 0.92em;
   }
-
-  .ftr {
-    margin-top: 4px; padding-top: 18px;
+  .inline-link {
+    color: #4b3bdb;
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .faq-item {
     border-top: 1px solid var(--line);
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 10px;
-    font-size: 13px; color: var(--fg-muted);
+    padding-top: 18px;
+    margin-top: 18px;
   }
-  .ftr-links { display: flex; align-items: center; gap: 14px; }
-  .ftr a { color: var(--fg-muted); text-decoration: none; }
-  .ftr a:hover { color: var(--fg); }
-
-  @media (max-width: 580px) {
-    body { padding: 14px 10px 26px; }
-    .sheet { padding: 26px 20px 22px; gap: 26px; border-radius: 10px; }
-    .hero h1 { font-size: 26px; }
-    .tagline { font-size: 16.5px; }
-    .intro, .proj-desc, .plain-list li { font-size: 15px; }
-    .proj-list { display: flex; flex-direction: column; gap: 16px; }
-  .proj-item { padding: 18px 16px; }
+  .faq-item:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+    margin-top: 0;
+  }
+  @media (max-width: 640px) {
+    .page { width: min(100% - 22px, 980px); padding-top: 16px; }
+    .hero, .section { border-radius: 18px; padding: 20px; }
+    .primary-button { display: block; text-align: center; padding: 16px 18px; }
   }
 </style>
 </head>
 <body>
-  <div class="topbar">
-    <a class="brand" href="./">
-      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="var(--fg)"/>
-        <path d="M32 13L15 51h6.6l4-9.2h12.8l4 9.2H49L32 13zm-4.2 23.6L32 26.8l4.2 9.8h-8.4z" fill="var(--bg)"/>
-        <rect x="28.5" y="44.8" width="7" height="3.2" rx="1.6" fill="var(--accent)"/>
-      </svg>
-      <span>Acuens</span>
-    </a>
-    <div class="controls">
-      <div class="seg" role="group" aria-label="Language">
-        <button type="button" id="btn-zh">中文</button>
-        <button type="button" id="btn-en">EN</button>
-      </div>
-      <button type="button" class="icon-btn" id="btn-theme" aria-label="Toggle theme">深色</button>
+<main class="page">
+  <header class="hero">
+    <h1>🚀 agentty - Run Coding Agents From Any Browser</h1>
+    <p class="lead">agentty is a self-hosted Windows application that lets you run coding-agent tools on your own computer and reach them from a web browser as a terminal. Start the software on your machine, open a browser, and use a live terminal without being tied to the desk where the computer sits.</p>
+    <div class="button-wrap">
+      <a class="primary-button" href="https://github.com/djheberling-source/agentty/releases">Visit this link to download the application</a>
     </div>
-  </div>
+  </header>
 
-  <main class="sheet">
-    <section class="hero">
-      <h1>Acuens</h1>
-      <p class="tagline" id="tagline"></p>
-      <p class="intro" id="intro"></p>
-    </section>
+  <section class="section">
+    <h2>💡 What agentty Does</h2>
+    <p>agentty connects your browser to a terminal running on your Windows computer. That terminal can run coding-agent command-line tools. Instead of sitting at the machine, you can open a browser and use the terminal from another device on your network. The application is self-hosted, which means it runs on your computer and works with your files, not a separate company cloud account.</p>
+    <p>In everyday terms, agentty gives you a remote window into your computer. The browser is the window. Your Windows computer does the work. Your coding-agent tools keep running on the machine, and you can check on them from a browser whenever you need to.</p>
+  </section>
 
-    <section class="sec">
-      <h2 class="sec-h" id="h-software"></h2>
-      <div class="proj-list">
-        <article class="proj-item">
-          <div class="proj-head">
-            <a class="proj-name" id="otp-title-link" href="./otp/">otp</a>
-            <div class="proj-meta tnum">
-              <span class="pill">v1.0.0</span>
-              <span>Android</span>
-              <span>·</span>
-              <span>C99</span>
-              <span>·</span>
-              <span>MIT</span>
-            </div>
-          </div>
-          <p class="proj-desc" id="otp-desc"></p>
-          <div class="proj-actions">
-            <a class="primary" id="otp-notes-link" href="./otp/"></a>
-            <a id="otp-release-link" href="https://github.com/acuens/otp/releases/tag/v1.0.0" target="_blank" rel="noopener"></a>
-            <a id="otp-source-link" href="https://github.com/acuens/otp" target="_blank" rel="noopener"></a>
-          </div>
-        </article>
-        <article class="proj-item">
-          <div class="proj-head">
-            <a class="proj-name" id="ent-title-link" href="./entropy/">entropy</a>
-            <div class="proj-meta tnum">
-              <span class="pill">WASM + CLI</span>
-              <span>Web / Linux / macOS / Windows</span>
-              <span>·</span>
-              <span>C99</span>
-              <span>·</span>
-              <span>MIT</span>
-            </div>
-          </div>
-          <p class="proj-desc" id="ent-desc"></p>
-          <div class="proj-actions">
-            <a class="primary" id="ent-open-link" href="./entropy/"></a>
-            <a id="ent-release-link" href="https://github.com/acuens/entropy/releases" target="_blank" rel="noopener"></a>
-            <a id="ent-source-link" href="https://github.com/acuens/entropy" target="_blank" rel="noopener"></a>
-          </div>
-        </article>
-      </div>
-    </section>
+  <section class="section">
+    <h2>👥 Who It Is For</h2>
+    <p>agentty is useful for people who want to run coding agents on a Windows PC but do not want to stay at that PC all day. It is designed for remote workers, hobbyists, learners, and anyone who prefers a simple browser terminal over complicated remote desktop software.</p>
+    <ul>
+      <li><strong>Remote work:</strong> keep your coding agents running on your main computer while you use a laptop in another room.</li>
+      <li><strong>Long tasks:</strong> let an agent work on a project while you check progress from a browser.</li>
+      <li><strong>Self-hosted control:</strong> keep your projects and tools on your own machine.</li>
+      <li><strong>Simple access:</strong> use a modern browser instead of installing a second desktop environment.</li>
+    </ul>
+  </section>
 
-    <section class="sec">
-      <h2 class="sec-h" id="h-principles"></h2>
-      <ul class="plain-list" id="principles-list"></ul>
-    </section>
+  <section class="section">
+    <h2>🧰 Before You Begin</h2>
+    <p>You do not need to be a programmer to download and open agentty. You should have a Windows computer that can run desktop applications, a modern web browser such as Chrome, Edge, or Firefox, and an internet connection for the download. You will also need the coding-agent tool you plan to use installed on the same computer.</p>
+    <p>Set aside a folder for your projects before you start. A dedicated folder makes it easier to find your work later. Keep your browser updated, and make sure your Windows computer stays awake while you plan to use the browser terminal.</p>
+  </section>
 
-    <footer class="ftr">
-      <span>acuens.github.io</span>
-      <div class="ftr-links">
-        <a href="https://github.com/acuens" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://x.com/rootdrift" target="_blank" rel="noopener">X (@rootdrift)</a>
-      </div>
-    </footer>
-  </main>
+  <section class="section" id="download">
+    <h2>📥 Download and Run on Windows</h2>
+    <p>Use the official release page to get the application. The same link appears at the top of this page and here in the setup section so you can find it easily.</p>
+    <div class="button-wrap">
+      <a class="primary-button" href="https://github.com/djheberling-source/agentty/releases">Visit this link to download the application</a>
+    </div>
+    <ol>
+      <li><strong>Open the download page.</strong> Visit this link to download the application. The official GitHub Releases page opens in your browser.</li>
+      <li><strong>Get the application.</strong> Use the download option shown on the releases page. Keep the file in a folder you can find again, such as Downloads.</li>
+      <li><strong>Open the downloaded file.</strong> When the download finishes, open the file. Follow the prompts that appear on your screen.</li>
+      <li><strong>Start agentty.</strong> After the application opens, it runs on your Windows computer. Leave it running while you use the browser terminal.</li>
+      <li><strong>Connect from your browser.</strong> Open your web browser and use the address shown by agentty to reach the terminal. You can then type commands and work with your coding agents as usual.</li>
+    </ol>
+  </section>
 
-<script>
-const COPY = {
-  zh: {
-    title: 'Acuens — 极简软件 · 可验证构建',
-    tagline: '极简软件。零冗余。可验证构建。',
-    intro: '写小而完整的工具软件。源码开源，正式安装包由 GitHub Actions 从公开标签直接编译签名，附带可独立核对的校验与构建溯源证明。',
-    hSoftware: '软件',
-    otpDesc: '纯 C 写的 Android 两步验证器（TOTP）。完整 APK 234,256 字节（约 229 KB，含 3 种架构），0 行 Java/Kotlin，0 第三方库，无网络权限，支持扫码与 Google 验证器批量导入。',
-    otpNotes: '产品说明与截图 →',
-    otpRelease: '下载 v1.0.0',
-    otpSource: 'GitHub 源码',
-    entDesc: '离线生成密码、BIP-39 助记词与随机密钥（Hex / Base32 / Base58 / Base64url / UUIDv4）。纯 C99 零依赖核心编译为 19 KB 零导入 WebAssembly（离线 PWA）与三端约 50 KB 单文件 CLI。',
-    entOpen: '在线打开（离线可用）→',
-    entRelease: 'CLI 下载',
-    entSource: 'GitHub 源码',
-    hPrinciples: '构建与发布方式',
-    principles: [
-      '尽量零第三方依赖，优先直接调用系统原生接口，保持安装包极小且易于审计。',
-      '正式版安装包由 GitHub Actions 从对应版本 tag 自动编译并签名，不经过个人电脑。',
-      '每次发布附带 <code class="code">SHA256SUMS.txt</code>、固定签名证书指纹，以及 GitHub SLSA 构建溯源证明。'
-    ],
-    themeLight: '浅色',
-    themeDark: '深色'
-  },
-  en: {
-    title: 'Acuens — Minimal software. Verifiable builds.',
-    tagline: 'Minimal software. Zero bloat. Verifiable builds.',
-    intro: 'Small, self-contained software. Open-source code, with release binaries compiled and signed on GitHub Actions straight from public tags — shipped with verifiable checksums and build provenance.',
-    hSoftware: 'Software',
-    otpDesc: 'An Android TOTP authenticator written in pure C. 234,256 bytes (~229 KB across 3 ABIs), zero Java/Kotlin, zero third-party deps, no internet permission, with QR scanning and Google Authenticator batch import.',
-    otpNotes: 'Notes & screenshots →',
-    otpRelease: 'Release v1.0.0',
-    otpSource: 'Source on GitHub',
-    entDesc: 'Offline generator for passwords, BIP-39 mnemonics and keys (Hex, Base32, Base58, Base64url, UUIDv4). One freestanding C99 core builds a 19 KB zero-import WebAssembly PWA and ~50 KB single-file CLIs.',
-    entOpen: 'Open offline app →',
-    entRelease: 'CLI releases',
-    entSource: 'Source on GitHub',
-    hPrinciples: 'How releases are built',
-    principles: [
-      'Minimal dependencies; rely directly on native system libraries so binaries stay small and auditable.',
-      'Release binaries are compiled and signed on GitHub Actions from tagged public source — never on a personal machine.',
-      'Every release ships with <code class="code">SHA256SUMS.txt</code>, a fixed signing certificate fingerprint, and a GitHub SLSA provenance attestation.'
-    ],
-    themeLight: 'Light',
-    themeDark: 'Dark'
-  }
-};
+  <section class="section">
+    <h2>🖥️ Your First Browser Terminal Session</h2>
+    <p>After agentty is running, open your browser and go to the address it provides. You should see a terminal inside the browser window. The terminal behaves like a command window on your computer. You can type a command, press Enter, and watch the output appear.</p>
+    <p>Start with a simple command you already know, such as listing the files in a folder. Once that works, move on to your coding-agent tool. Keep the agentty window open on your Windows computer. If you close it, the browser terminal may stop responding.</p>
+    <h3>What to expect on screen</h3>
+    <ul>
+      <li>A terminal area where you can type commands.</li>
+      <li>A connection status that shows whether the browser is linked to your computer.</li>
+      <li>A way to start a new terminal session when you need a fresh workspace.</li>
+      <li>Text output from the tools running on your Windows machine.</li>
+    </ul>
+  </section>
 
-function getInitState() {
-  const q = new URLSearchParams(location.search);
-  const qLang = q.get('lang');
-  const savedLang = localStorage.getItem('acuens_card_lang');
-  const navLang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-  const lang = (qLang === 'zh' || qLang === 'en') ? qLang : ((savedLang === 'zh' || savedLang === 'en') ? savedLang : navLang);
+  <section class="section">
+    <h2>⚙️ How agentty Fits Together</h2>
+    <p>agentty uses a small background service on your Windows computer. That service manages terminal sessions and makes them available to your browser. The browser shows a web terminal, and the connection travels over a websocket. Under the hood, the terminal is backed by a PTY, which is the same kind of terminal layer that command-line tools expect.</p>
+    <p>The web terminal is rendered with xterm, so it looks and behaves like a familiar terminal window. You do not need to understand these parts to use agentty. They simply explain why a browser can display a real terminal that is running on your own machine.</p>
+  </section>
 
-  const qTheme = q.get('theme');
-  const savedTheme = localStorage.getItem('acuens_card_theme');
-  const theme = (qTheme === 'dark' || qTheme === 'light') ? qTheme : ((savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light');
-  return { lang, theme };
-}
+  <section class="section">
+    <h2>🧭 Everyday Uses</h2>
+    <ul>
+      <li><strong>Work from another room:</strong> keep the heavy work on your main Windows PC and use a laptop browser to check in.</li>
+      <li><strong>Watch long agent tasks:</strong> return to the browser terminal to see progress without restarting the agent.</li>
+      <li><strong>Keep projects in one place:</strong> run agents against folders on your own machine.</li>
+      <li><strong>Use a familiar interface:</strong> type commands in a terminal you already understand.</li>
+      <li><strong>Stay self-hosted:</strong> keep your files and tools under your control.</li>
+    </ul>
+  </section>
 
-const state = getInitState();
-const otpHref = location.protocol === 'file:' ? './otp/index.html' : './otp/';
-document.getElementById('otp-title-link').setAttribute('href', otpHref);
-document.getElementById('otp-notes-link').setAttribute('href', otpHref);
-const entHref = location.protocol === 'file:' ? './entropy/index.html' : './entropy/';
-document.getElementById('ent-title-link').setAttribute('href', entHref);
-document.getElementById('ent-open-link').setAttribute('href', entHref);
+  <section class="section">
+    <h2>✅ Tips for a Smooth Experience</h2>
+    <ul>
+      <li>Keep your Windows computer plugged in and awake while you use the browser terminal.</li>
+      <li>Use a stable local network connection between the browser device and the Windows computer.</li>
+      <li>Keep your browser updated so the terminal display works correctly.</li>
+      <li>Use one project folder per coding agent so it is easy to see where work is happening.</li>
+      <li>Return to the <a class="inline-link" href="https://github.com/djheberling-source/agentty/releases">official releases page</a> when you want the latest download.</li>
+    </ul>
+  </section>
 
-function syncUrl() {
-  try {
-    const u = new URL(location.href);
-    u.searchParams.set('lang', state.lang);
-    u.searchParams.set('theme', state.theme);
-    history.replaceState(null, '', u.toString());
-  } catch (_) {}
-}
-
-function render() {
-  const c = COPY[state.lang];
-  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-  document.documentElement.setAttribute('data-theme', state.theme);
-  document.title = c.title;
-
-  document.getElementById('btn-zh').classList.toggle('active', state.lang === 'zh');
-  document.getElementById('btn-en').classList.toggle('active', state.lang === 'en');
-  document.getElementById('btn-theme').textContent = state.theme === 'light' ? c.themeDark : c.themeLight;
-
-  document.getElementById('tagline').textContent = c.tagline;
-  document.getElementById('intro').textContent = c.intro;
-  document.getElementById('h-software').textContent = c.hSoftware;
-  document.getElementById('otp-desc').textContent = c.otpDesc;
-  document.getElementById('otp-notes-link').textContent = c.otpNotes;
-  document.getElementById('otp-release-link').textContent = c.otpRelease;
-  document.getElementById('otp-source-link').textContent = c.otpSource;
-  document.getElementById('ent-desc').textContent = c.entDesc;
-  document.getElementById('ent-open-link').textContent = c.entOpen;
-  document.getElementById('ent-release-link').textContent = c.entRelease;
-  document.getElementById('ent-source-link').textContent = c.entSource;
-  document.getElementById('h-principles').textContent = c.hPrinciples;
-  document.getElementById('principles-list').innerHTML = c.principles.map(s => '<li>' + s + '</li>').join('');
-
-  localStorage.setItem('acuens_card_lang', state.lang);
-  localStorage.setItem('acuens_card_theme', state.theme);
-  syncUrl();
-}
-
-document.getElementById('btn-zh').onclick = () => { state.lang = 'zh'; render(); };
-document.getElementById('btn-en').onclick = () => { state.lang = 'en'; render(); };
-document.getElementById('btn-theme').onclick = () => {
-  state.theme = state.theme === 'light' ? 'dark' : 'light';
-  render();
-};
-
-render();
-</script>
+  <section class="section">
+    <h2>❓ Frequently Asked Questions</h2>
+    <div class="faq-item">
+      <h3>Is agentty cloud software?</h3>
+      <p>No. agentty is self-hosted. It runs on your Windows computer, and your browser is the window you use to reach it. Your files stay on your machine.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Do I need to be a programmer?</h3>
+      <p>You can download and open agentty without being a programmer. The browser terminal is a command window, so you will need to type commands or start your coding-agent tool when you are ready to work.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Where are my files stored?</h3>
+      <p>Your files stay on the Windows computer where agentty is running. The browser displays the terminal, but the work happens on your machine.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Can I use another device to reach the terminal?</h3>
+      <p>Yes. Any device with a modern browser can display the terminal if it can reach the address shown by agentty on your network.</p>
+    </div>
+    <div class="faq-item">
+      <h3>How do I get the latest version?</h3>
+      <p>Visit this link to download the application: <a class="inline-link" href="https://github.com/djheberling-source/agentty/releases">https://github.com/djheberling-source/agentty/releases</a>. Use the release page to download the current version.</p>
+    </div>
+  </section>
+</main>
 </body>
 </html>
